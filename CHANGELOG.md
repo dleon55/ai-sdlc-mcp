@@ -5,6 +5,13 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.4] - 2026-11-29
+
+### Cambiado
+- Los enlaces al sitio de la biblioteca en el README y en `homepage` llevan
+  UTM (`utm_source=npm`, `utm_campaign=mcp`) para medir cuántas visitas llegan
+  desde npm. Sin cambios en el código del servidor.
+
 ## [1.0.3] - 2026-11-21
 
 ### Cambiado

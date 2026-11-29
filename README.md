@@ -5,7 +5,7 @@
 [![CodeQL](https://github.com/dleon55/ai-sdlc-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/dleon55/ai-sdlc-mcp/actions/workflows/codeql.yml)
 [![npm](https://img.shields.io/npm/v/ai-sdlc-prompts-mcp)](https://www.npmjs.com/package/ai-sdlc-prompts-mcp)
 
-Expone la biblioteca de prompts [AI-SDLC Pro](https://prompts.lionsystems.com.mx/) (112 prompts, ES/EN) a agentes de IA (Claude Code, Claude Desktop, Cursor, etc.) vía [Model Context Protocol](https://modelcontextprotocol.io), transporte stdio.
+Expone la biblioteca de prompts [AI-SDLC Pro](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=intro) (112 prompts, ES/EN) a agentes de IA (Claude Code, Claude Desktop, Cursor, etc.) vía [Model Context Protocol](https://modelcontextprotocol.io), transporte stdio.
 
 Solo lectura: ningún tool escribe en el repositorio, en GitHub ni en ningún sistema externo. Todo el contenido se sirve desde `data/prompts-full.json`, una instantánea generada por el sitio de la biblioteca — este servidor nunca parsea Markdown por su cuenta.
 
@@ -13,6 +13,8 @@ Todo prompt que sale de aquí viaja con su **contrato de operación**: techo de
 autonomía, herramientas permitidas, criterios de detención y evidencia mínima.
 Es el mismo bloque que pega quien copia desde el sitio, y `resolve_prompt` lo
 anexa por defecto — ver [Contrato de operación](#contrato-de-operación).
+
+La misma biblioteca en el navegador, con proyectos, ruta guiada y plan Pro: [prompts.lionsystems.com.mx](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=web).
 
 ## Instalación
 
@@ -153,6 +155,7 @@ Los datos (`data/prompts-full.json`) se regeneran en el repositorio de la biblio
 development lifecycle prompts, Spanish/English) to AI agents (Claude Code,
 Claude Desktop, Cursor, …) over the Model Context Protocol (stdio). It is
 read-only and never touches the network.
+Web version with projects and guided route: [prompts.lionsystems.com.mx](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=english).
 
 - Run without cloning: `npx ai-sdlc-prompts-mcp`
 - Client config: `{"mcpServers":{"ai-sdlc-prompts":{"command":"npx","args":["-y","ai-sdlc-prompts-mcp"]}}}`
