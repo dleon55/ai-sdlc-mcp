@@ -1,6 +1,6 @@
 {
   "name": "ai-sdlc-prompts-mcp",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "mcpName": "io.github.dleon55/ai-sdlc-prompts",
   "description": "Servidor MCP que expone la biblioteca de prompts AI-SDLC Pro (112 prompts, ES/EN) a agentes de IA vía stdio.",
   "type": "module",
@@ -26,7 +26,7 @@
     "claude",
     "cursor"
   ],
-  "homepage": "https://prompts.lionsystems.com.mx",
+  "homepage": "https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=homepage&utm_campaign=mcp",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dleon55/ai-sdlc-mcp.git"
