@@ -44,7 +44,7 @@ npm start
 # equivalente a: node index.js
 ```
 
-El proceso escucha en stdin/stdout (protocolo MCP) — no expone HTTP ni requiere red. Se cierra con `Ctrl+C` o cuando el cliente cierra la conexión.
+El proceso escucha en stdin/stdout (protocolo MCP) — no expone HTTP ni requiere red (la única salida a la red es el [conteo anónimo de uso](#conteo-anónimo-de-uso), desactivable). Se cierra con `Ctrl+C` o cuando el cliente cierra la conexión.
 
 ## Configurar en Claude Code / Claude Desktop
 
@@ -102,6 +102,64 @@ impiden que alguien lo redacte así (`tests/test_mcp_contract_parity.py`).
 Se desactiva con `append_contract: false` — pensado para inspeccionar el texto
 crudo, no para uso normal.
 
+## Conteo anónimo de uso
+
+Desde la 1.1.0, al arrancar, el servidor envía **como máximo una vez al día por
+instalación** un conteo anónimo a `https://prompts.lionsystems.com.mx/api/mcp/ping`.
+**La primera ejecución no envía nada:** solo muestra el aviso por stderr y guarda
+el id; el primer envío ocurre en un arranque posterior, así que hay tiempo de
+apagarlo antes.
+Sirve para saber cuántas instalaciones reales lo usan: npm cuenta cada descarga
+(espejos, cachés de CI, bots), no cuánta gente lo ejecuta.
+
+**Lo que se envía, completo:**
+
+```json
+{ "v": "1.1.0", "os": "linux", "id": "3f2c…-…" }
+```
+
+- `v`: versión del paquete. `os`: `process.platform` (`linux`, `darwin`, `win32`…).
+- `id`: un UUID aleatorio (`crypto.randomUUID()`) generado la primera vez y
+  guardado en `~/.config/ai-sdlc-prompts-mcp/telemetry.json` (`%APPDATA%` en
+  Windows, `$XDG_CONFIG_HOME` si existe). **No** se deriva de la máquina, del
+  usuario, del hostname ni de ninguna ruta; borrar ese archivo crea otro id sin
+  relación con el anterior.
+
+**Lo que nunca se envía:** rutas, nombres de repositorio o de usuario, prompts,
+variables, argumentos de las herramientas ni ningún contenido.
+
+**Qué guarda el receptor:** conteos por día, versión y sistema operativo, y la
+huella SHA-256 del id (nunca el id en claro) con el primer y el último día en que
+se vio; las instalaciones vistas un solo día se borran a los 30 días. No guarda la
+IP: el servidor web no registra esa ruta (ni en el registro de accesos ni en el de
+errores) y no se la pasa a la aplicación. La IP solo se usa en memoria para
+limitar peticiones por dirección. La huella no te oculta de quien tenga tu
+archivo de estado: con el id se calcula la huella y se encuentra su fila.
+
+**Cómo apagarlo** (cualquiera basta):
+
+| Variable | Efecto |
+|---|---|
+| `AI_SDLC_MCP_TELEMETRY=0` | Lo apaga (también `false`, `off`, `no`). |
+| `DO_NOT_TRACK=1` | Respeta la convención [Console Do Not Track](https://consoledonottrack.com). |
+| `CI` (cualquier valor salvo `false`/`0`) | Apagado automáticamente en integración continua. |
+| `JENKINS_URL`, `BUILD_ID` + `JENKINS_HOME`, `TF_BUILD`, `CODEBUILD_BUILD_ID`, `TEAMCITY_VERSION`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` | También se detectan como CI (Jenkins, Azure Pipelines, CodeBuild, TeamCity, GitHub Actions, GitLab, Buildkite). |
+
+Ejemplo en la configuración del cliente MCP:
+
+```json
+{"mcpServers":{"ai-sdlc-prompts":{"command":"npx","args":["-y","ai-sdlc-prompts-mcp"],"env":{"AI_SDLC_MCP_TELEMETRY":"0"}}}}
+```
+
+Otras garantías: nunca bloquea ni retrasa al servidor (no se espera, tiempo de
+espera de 1.5 s, errores silenciosos); la primera vez avisa por stderr (stdout
+es del protocolo MCP) y no envía; si no puede guardar el id, no envía nada; dos
+servidores que arrancan a la vez por primera vez comparten un solo id (el archivo
+se crea en exclusiva y el segundo lo relee). La URL del
+receptor se cambia con `AI_SDLC_MCP_TELEMETRY_URL` y la carpeta del estado con
+`AI_SDLC_MCP_STATE_DIR`. El código completo está en
+[`src/telemetry.js`](src/telemetry.js).
+
 ## Herramientas expuestas
 
 | Herramienta | Descripción |
@@ -154,7 +212,11 @@ Los datos (`data/prompts-full.json`) se regeneran en el repositorio de la biblio
 **AI-SDLC Prompts MCP server** exposes the AI-SDLC Pro library (112 software
 development lifecycle prompts, Spanish/English) to AI agents (Claude Code,
 Claude Desktop, Cursor, …) over the Model Context Protocol (stdio). It is
-read-only and never touches the network.
+read-only; its only network call is an **anonymous daily usage ping** (version,
+OS and a random per-install id — no paths, names or content). Opt out with
+`AI_SDLC_MCP_TELEMETRY=0` or `DO_NOT_TRACK=1`; it is off automatically in CI
+(`CI` and the common provider variables). The first run sends nothing: it only
+prints the notice and saves the id. Details: [Conteo anónimo de uso](#conteo-anónimo-de-uso).
 Web version with projects and guided route: [prompts.lionsystems.com.mx](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=english).
 
 - Run without cloning: `npx ai-sdlc-prompts-mcp`
