@@ -5,6 +5,13 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Agregado
+- Conteo anónimo de uso (`src/telemetry.js`): como máximo un ping al día por
+  instalación con versión, sistema operativo y un id aleatorio guardado
+  localmente. Se apaga con `AI_SDLC_MCP_TELEMETRY=0` o `DO_NOT_TRACK=1`, y
+  queda apagado en CI. Aviso único por stderr. No bloquea el arranque (tiempo
+  de espera de 1.5 s, errores silenciosos). Sugiere publicarse como 1.1.0.
+
 ## [1.0.4] - 2026-11-29
 
 ### Cambiado
