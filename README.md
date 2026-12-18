@@ -106,6 +106,9 @@ crudo, no para uso normal.
 
 Desde la 1.1.0, al arrancar, el servidor envía **como máximo una vez al día por
 instalación** un conteo anónimo a `https://prompts.lionsystems.com.mx/api/mcp/ping`.
+**La primera ejecución no envía nada:** solo muestra el aviso por stderr y guarda
+el id; el primer envío ocurre en un arranque posterior, así que hay tiempo de
+apagarlo antes.
 Sirve para saber cuántas instalaciones reales lo usan: npm cuenta cada descarga
 (espejos, cachés de CI, bots), no cuánta gente lo ejecuta.
 
@@ -123,8 +126,15 @@ Sirve para saber cuántas instalaciones reales lo usan: npm cuenta cada descarga
   relación con el anterior.
 
 **Lo que nunca se envía:** rutas, nombres de repositorio o de usuario, prompts,
-variables, argumentos de las herramientas ni ningún contenido. El receptor no
-guarda la IP: solo cuenta por día, versión y sistema operativo.
+variables, argumentos de las herramientas ni ningún contenido.
+
+**Qué guarda el receptor:** conteos por día, versión y sistema operativo, y la
+huella SHA-256 del id (nunca el id en claro) con el primer y el último día en que
+se vio; las instalaciones vistas un solo día se borran a los 30 días. No guarda la
+IP: el servidor web no registra esa ruta (ni en el registro de accesos ni en el de
+errores) y no se la pasa a la aplicación. La IP solo se usa en memoria para
+limitar peticiones por dirección. La huella no te oculta de quien tenga tu
+archivo de estado: con el id se calcula la huella y se encuentra su fila.
 
 **Cómo apagarlo** (cualquiera basta):
 
@@ -133,6 +143,7 @@ guarda la IP: solo cuenta por día, versión y sistema operativo.
 | `AI_SDLC_MCP_TELEMETRY=0` | Lo apaga (también `false`, `off`, `no`). |
 | `DO_NOT_TRACK=1` | Respeta la convención [Console Do Not Track](https://consoledonottrack.com). |
 | `CI` (cualquier valor salvo `false`/`0`) | Apagado automáticamente en integración continua. |
+| `JENKINS_URL`, `BUILD_ID` + `JENKINS_HOME`, `TF_BUILD`, `CODEBUILD_BUILD_ID`, `TEAMCITY_VERSION`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE` | También se detectan como CI (Jenkins, Azure Pipelines, CodeBuild, TeamCity, GitHub Actions, GitLab, Buildkite). |
 
 Ejemplo en la configuración del cliente MCP:
 
@@ -142,7 +153,9 @@ Ejemplo en la configuración del cliente MCP:
 
 Otras garantías: nunca bloquea ni retrasa al servidor (no se espera, tiempo de
 espera de 1.5 s, errores silenciosos); la primera vez avisa por stderr (stdout
-es del protocolo MCP); si no puede guardar el id, no envía nada. La URL del
+es del protocolo MCP) y no envía; si no puede guardar el id, no envía nada; dos
+servidores que arrancan a la vez por primera vez comparten un solo id (el archivo
+se crea en exclusiva y el segundo lo relee). La URL del
 receptor se cambia con `AI_SDLC_MCP_TELEMETRY_URL` y la carpeta del estado con
 `AI_SDLC_MCP_STATE_DIR`. El código completo está en
 [`src/telemetry.js`](src/telemetry.js).
@@ -201,8 +214,9 @@ development lifecycle prompts, Spanish/English) to AI agents (Claude Code,
 Claude Desktop, Cursor, …) over the Model Context Protocol (stdio). It is
 read-only; its only network call is an **anonymous daily usage ping** (version,
 OS and a random per-install id — no paths, names or content). Opt out with
-`AI_SDLC_MCP_TELEMETRY=0` or `DO_NOT_TRACK=1`; it is off automatically when
-`CI` is set. Details: [Conteo anónimo de uso](#conteo-anónimo-de-uso).
+`AI_SDLC_MCP_TELEMETRY=0` or `DO_NOT_TRACK=1`; it is off automatically in CI
+(`CI` and the common provider variables). The first run sends nothing: it only
+prints the notice and saves the id. Details: [Conteo anónimo de uso](#conteo-anónimo-de-uso).
 Web version with projects and guided route: [prompts.lionsystems.com.mx](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=english).
 
 - Run without cloning: `npx ai-sdlc-prompts-mcp`

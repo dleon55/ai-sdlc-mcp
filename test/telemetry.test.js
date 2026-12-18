@@ -15,6 +15,7 @@ import {
   stateDir,
 } from "../src/telemetry.js";
 
+const DAY0 = Date.parse("2026-11-30T10:00:00Z");
 const DAY1 = Date.parse("2026-12-01T10:00:00Z");
 const DAY2 = Date.parse("2026-12-02T10:00:00Z");
 
@@ -36,6 +37,17 @@ function sink() {
   return { chunks, write: (s) => chunks.push(String(s)) };
 }
 
+// The first start only saves the state; tests that need a ping start from a
+// directory where that already happened (DAY0).
+async function installedDir() {
+  const dir = await tempDir();
+  const status = await reportUsage({ version: "1", env: {}, fetchImpl: recorder().fetchImpl, dir, stderr: sink(), now: DAY0 });
+  assert.equal(status, "first-run");
+  return dir;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 test("disabledReason honours the opt-out variable, DO_NOT_TRACK and CI", () => {
   assert.equal(disabledReason({}), null);
   for (const v of ["0", "false", "OFF", "no"]) {
@@ -48,10 +60,31 @@ test("disabledReason honours the opt-out variable, DO_NOT_TRACK and CI", () => {
   assert.equal(disabledReason({ CI: "false" }), null);
 });
 
+test("disabledReason recognises CI providers that do not set CI", () => {
+  for (const [env, reason] of [
+    [{ JENKINS_URL: "http://jenkins/" }, "JENKINS_URL"],
+    [{ BUILD_ID: "42", JENKINS_HOME: "/var/jenkins" }, "BUILD_ID+JENKINS_HOME"],
+    [{ TF_BUILD: "True" }, "TF_BUILD"],
+    [{ CODEBUILD_BUILD_ID: "p:1" }, "CODEBUILD_BUILD_ID"],
+    [{ TEAMCITY_VERSION: "2024.1" }, "TEAMCITY_VERSION"],
+    [{ GITHUB_ACTIONS: "true" }, "GITHUB_ACTIONS"],
+    [{ GITLAB_CI: "true" }, "GITLAB_CI"],
+    [{ BUILDKITE: "true" }, "BUILDKITE"],
+  ]) {
+    assert.equal(disabledReason(env), reason, JSON.stringify(env));
+  }
+  // BUILD_ID alone is too generic (other tools set it); an explicit false is not CI.
+  assert.equal(disabledReason({ BUILD_ID: "42" }), null);
+  assert.equal(disabledReason({ GITHUB_ACTIONS: "false" }), null);
+  assert.equal(disabledReason({ JENKINS_URL: "" }), null);
+});
+
 for (const [name, env] of [
   ["AI_SDLC_MCP_TELEMETRY=0", { AI_SDLC_MCP_TELEMETRY: "0" }],
   ["DO_NOT_TRACK=1", { DO_NOT_TRACK: "1" }],
   ["CI=true", { CI: "true" }],
+  ["GITHUB_ACTIONS=true", { GITHUB_ACTIONS: "true" }],
+  ["JENKINS_URL", { JENKINS_URL: "http://jenkins/" }],
 ]) {
   test(`sends nothing, writes nothing and prints nothing with ${name}`, async () => {
     const dir = await tempDir();
@@ -67,7 +100,7 @@ for (const [name, env] of [
 }
 
 test("payload carries only version, platform and a random id — no personal data", async () => {
-  const dir = await tempDir();
+  const dir = await installedDir();
   const { calls, fetchImpl } = recorder();
   const status = await reportUsage({
     version: "1.2.3",
@@ -86,7 +119,7 @@ test("payload carries only version, platform and a random id — no personal dat
   assert.deepEqual(Object.keys(body).sort(), ["id", "os", "v"]);
   assert.equal(body.v, "1.2.3");
   assert.equal(body.os, "linux");
-  assert.match(body.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.match(body.id, UUID_RE);
 
   const raw = init.body;
   for (const secret of [hostname(), userInfo().username, process.cwd(), dir, tmpdir()]) {
@@ -100,9 +133,57 @@ test("payload carries only version, platform and a random id — no personal dat
   await rm(dir, { recursive: true, force: true });
 });
 
+test("the first run only saves the state and shows the notice; the first ping is on a later start", async () => {
+  const dir = await tempDir();
+  const { calls, fetchImpl } = recorder();
+  const err = sink();
+  const base = { version: "1", env: {}, fetchImpl, dir, stderr: err };
+
+  assert.equal(await reportUsage({ ...base, now: DAY1 }), "first-run");
+  assert.equal(calls.length, 0, "nothing is sent on the very first run");
+  assert.deepEqual(err.chunks, [NOTICE]);
+  const saved = JSON.parse(await readFile(join(dir, "telemetry.json"), "utf8"));
+  assert.match(saved.id, UUID_RE);
+  assert.equal(saved.lastPing, null);
+
+  // A later start the same day already sends (the notice was shown before).
+  assert.equal(await reportUsage({ ...base, now: DAY1 + 60_000 }), "sent");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].body.id, saved.id);
+  assert.deepEqual(err.chunks, [NOTICE], "the notice is not repeated");
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("simultaneous first starts keep one id and send nothing", async () => {
+  const dir = await tempDir();
+  const { calls, fetchImpl } = recorder();
+  const err = sink();
+  const runs = await Promise.all(
+    Array.from({ length: 8 }, () => reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: err, now: DAY1 })),
+  );
+  assert.ok(runs.every((s) => s === "first-run"), runs.join(","));
+  assert.equal(calls.length, 0);
+  assert.equal(err.chunks.length, 1, "only the process that created the file shows the notice");
+  const { id } = JSON.parse(await readFile(join(dir, "telemetry.json"), "utf8"));
+  assert.equal(await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: err, now: DAY2 }), "sent");
+  assert.equal(calls[0].body.id, id, "the id written by the first process is the one used");
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("a state file whose id is not a UUID is never sent", async () => {
+  const dir = await tempDir();
+  await writeFile(join(dir, "telemetry.json"), JSON.stringify({ id: "/home/alguien/repo", lastPing: null, noticeShown: true }));
+  const { calls, fetchImpl } = recorder();
+  assert.equal(await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: sink(), now: DAY1 }), "first-run");
+  assert.equal(await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: sink(), now: DAY2 }), "sent");
+  assert.match(calls[0].body.id, UUID_RE);
+  assert.ok(!calls[0].init.body.includes("/home/alguien"));
+  await rm(dir, { recursive: true, force: true });
+});
+
 test("the id is random per installation, kept across runs, and the ping is once per day", async () => {
-  const dirA = await tempDir();
-  const dirB = await tempDir();
+  const dirA = await installedDir();
+  const dirB = await installedDir();
   const { calls, fetchImpl } = recorder();
   const base = { version: "1", env: {}, fetchImpl, stderr: sink() };
 
@@ -122,6 +203,7 @@ test("first-run notice goes to stderr exactly once and mentions how to opt out",
   const dir = await tempDir();
   const err = sink();
   const { fetchImpl } = recorder();
+  await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: err, now: DAY0 });
   await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: err, now: DAY1 });
   await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: err, now: DAY2 });
   assert.deepEqual(err.chunks, [NOTICE]);
@@ -131,7 +213,7 @@ test("first-run notice goes to stderr exactly once and mentions how to opt out",
 });
 
 test("a hanging endpoint is cut off by the timeout and never throws", async () => {
-  const dir = await tempDir();
+  const dir = await installedDir();
   const hanging = (_url, init) =>
     new Promise((_resolve, reject) => {
       init.signal.addEventListener("abort", () => reject(init.signal.reason));
@@ -148,7 +230,7 @@ test("a hanging endpoint is cut off by the timeout and never throws", async () =
 });
 
 test("network errors, rejections and an unwritable state dir are silent; no state means no ping", async () => {
-  const dir = await tempDir();
+  const dir = await installedDir();
   const boom = async () => {
     throw new Error("ECONNREFUSED");
   };
@@ -172,6 +254,7 @@ test("a corrupt state file is replaced with a fresh random id", async () => {
   const dir = await tempDir();
   await writeFile(join(dir, "telemetry.json"), "{not json");
   const { calls, fetchImpl } = recorder();
+  assert.equal(await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: sink(), now: DAY0 }), "first-run");
   assert.equal(await reportUsage({ version: "1", env: {}, fetchImpl, dir, stderr: sink(), now: DAY1 }), "sent");
   const saved = JSON.parse(await readFile(join(dir, "telemetry.json"), "utf8"));
   assert.equal(saved.id, calls[0].body.id);
@@ -179,7 +262,7 @@ test("a corrupt state file is replaced with a fresh random id", async () => {
 });
 
 test("endpoint is configurable with AI_SDLC_MCP_TELEMETRY_URL", async () => {
-  const dir = await tempDir();
+  const dir = await installedDir();
   const { calls, fetchImpl } = recorder();
   await reportUsage({
     version: "1",
@@ -201,7 +284,8 @@ test("stateDir follows XDG on Unix and APPDATA on Windows", () => {
 });
 
 // End-to-end: the real binary answers MCP over stdio while the telemetry
-// endpoint never responds. The server must not wait for it.
+// endpoint never responds. The server must not wait for it. The state dir is
+// already initialised (second start), because the first start never pings.
 test("the real server answers initialize while the telemetry endpoint hangs", async () => {
   const sockets = new Set();
   let pinged = false;
@@ -211,12 +295,15 @@ test("the real server answers initialize while the telemetry endpoint hangs", as
   hangingReceiver.on("connection", (s) => sockets.add(s));
   await new Promise((r) => hangingReceiver.listen(0, "127.0.0.1", r));
   const { port } = hangingReceiver.address();
-  const dir = await tempDir();
+  const dir = await installedDir();
 
   const env = { ...process.env, AI_SDLC_MCP_STATE_DIR: dir, AI_SDLC_MCP_TELEMETRY_URL: `http://127.0.0.1:${port}/ping` };
   delete env.CI;
   delete env.DO_NOT_TRACK;
   delete env.AI_SDLC_MCP_TELEMETRY;
+  for (const name of ["JENKINS_URL", "BUILD_ID", "TF_BUILD", "CODEBUILD_BUILD_ID", "TEAMCITY_VERSION", "GITHUB_ACTIONS", "GITLAB_CI", "BUILDKITE"]) {
+    delete env[name];
+  }
   const child = spawn(process.execPath, [fileURLToPath(new URL("../index.js", import.meta.url))], {
     env,
     stdio: ["pipe", "pipe", "pipe"],
@@ -250,7 +337,7 @@ test("the real server answers initialize while the telemetry endpoint hangs", as
   // Give the fire-and-forget ping a moment to reach the hanging receiver.
   for (let i = 0; i < 40 && !pinged; i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(pinged, "the ping was attempted");
-  assert.match(stderr, /DO_NOT_TRACK=1/, "first-run notice on stderr");
+  assert.doesNotMatch(stderr, /DO_NOT_TRACK=1/, "the notice was already shown on the first start");
 
   child.kill();
   for (const s of sockets) s.destroy();
