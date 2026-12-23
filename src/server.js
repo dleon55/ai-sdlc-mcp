@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -8,6 +9,11 @@ import {
 } from "./dataStore.js";
 import { resolvePrompt } from "./resolvePrompt.js";
 import { operatingContractBlock } from "./operatingContract.js";
+
+// Read from package.json so the version clients see never drifts from npm's.
+const PACKAGE_VERSION = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+).version;
 
 const LANG = z.enum(["es", "en"]).optional().describe("Idioma de salida (es/en). Por defecto: es.");
 
@@ -32,7 +38,7 @@ function promptSummary(p, lang) {
 export function createServer() {
   const server = new McpServer({
     name: "ai-sdlc-prompts",
-    version: "1.0.2",
+    version: PACKAGE_VERSION,
     websiteUrl: "https://github.com/dleon55/ai-sdlc-prompts",
   });
 
