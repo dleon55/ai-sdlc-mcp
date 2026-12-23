@@ -5,6 +5,8 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-23
+
 ### Agregado
 - Conteo anónimo de uso (`src/telemetry.js`): como máximo un ping al día por
   instalación con versión, sistema operativo y un id aleatorio guardado
@@ -14,7 +16,11 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
   aviso por stderr y guarda el id; el primer envío es en un arranque posterior.
   El archivo de estado se crea en exclusiva (`wx`), así que dos arranques
   simultáneos no generan dos ids. No bloquea el arranque (tiempo de espera de
-  1.5 s, errores silenciosos). Sugiere publicarse como 1.1.0.
+  1.5 s, errores silenciosos).
+
+### Corregido
+- El servidor reportaba la versión 1.0.2 a los clientes MCP; ahora lee la de
+  `package.json`.
 
 ## [1.0.4] - 2026-11-29
 
