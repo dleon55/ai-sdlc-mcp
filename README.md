@@ -74,6 +74,43 @@ Con el paquete de npm, sin ruta absoluta ni clon:
 }
 ```
 
+## Dejar un repositorio listo: `init`
+
+```bash
+npx ai-sdlc-prompts-mcp init
+```
+
+Escribe en el repositorio las reglas de AI-SDLC para los agentes del equipo:
+
+| Archivo | Para |
+|---|---|
+| `AGENTS.md` | Cualquier agente que lea AGENTS.md (Codex, Copilot, Cursor, Gemini…) |
+| `CLAUDE.md` | Claude Code: solo importa `@AGENTS.md`, sin duplicar el texto |
+| `.github/copilot-instructions.md` | GitHub Copilot |
+| `.cursor/rules/ai-sdlc.mdc` | Cursor (`alwaysApply: true`) |
+
+Cada archivo lleva el marco de operación del framework, el perfil del stack
+detectado (.NET, Node + Express, React o Angular: con qué se prueba, qué se
+corre para validar y qué se revisa primero) y la ruta de 5 prompts por cambio
+(`02-01` → `05-01` → `06-01` → `07-07` → `08-01`), con la autonomía de cada
+paso.
+
+- **No pisa lo del equipo.** Todo va entre las marcas `<!-- ai-sdlc:start -->`
+  y `<!-- ai-sdlc:end -->`. Si el archivo ya existe sin marcas, el bloque se
+  agrega al final; si ya las tiene, solo se reemplaza lo de adentro.
+- **Pregunta antes de cambiar un archivo existente** y muestra la diferencia.
+  Sin terminal interactiva (por ejemplo, si lo corre un agente) solo crea los
+  archivos nuevos; lo demás se aplica con `--yes`.
+- **MCP opcional:** con `--mcp` (o aceptando la pregunta) agrega este servidor
+  a `.mcp.json` (Claude Code) y `.cursor/mcp.json` sin borrar los demás. En
+  Windows nativo, Claude Code puede necesitar `"command": "cmd", "args":
+  ["/c", "npx", "-y", "ai-sdlc-prompts-mcp"]`.
+- **Sin red:** `init` no envía nada; el conteo anónimo es solo del servidor.
+
+Opciones: `--stack dotnet,node,react,angular`, `--lang es|en`, `--yes`,
+`--dry-run`, `--mcp`, `--no-mcp`, `--help`. Correrlo otra vez con otro stack
+actualiza el bloque; sin cambios, no toca nada.
+
 ## Contrato de operación
 
 Cada uno de los 112 prompts declara en su contrato editorial hasta dónde puede
@@ -220,6 +257,11 @@ prints the notice and saves the id. Details: [Conteo anónimo de uso](#conteo-an
 Web version with projects and guided route: [prompts.lionsystems.com.mx](https://prompts.lionsystems.com.mx/?utm_source=npm&utm_medium=readme&utm_campaign=mcp&utm_content=english).
 
 - Run without cloning: `npx ai-sdlc-prompts-mcp`
+- Set up a repository: `npx ai-sdlc-prompts-mcp init --lang en` writes `AGENTS.md`,
+  `CLAUDE.md`, `.github/copilot-instructions.md` and `.cursor/rules/ai-sdlc.mdc`
+  with the framework, the detected stack profile and the 5-prompt route. It only
+  edits between `ai-sdlc` markers, asks before changing existing files (`--yes`
+  to apply non-interactively) and adds the MCP config only with `--mcp`.
 - Client config: `{"mcpServers":{"ai-sdlc-prompts":{"command":"npx","args":["-y","ai-sdlc-prompts-mcp"]}}}`
 - Tools: `list_prompts`, `get_prompt`, `resolve_prompt` (fills placeholders and
   appends the operating contract), `get_framework`, `recommend_next` — see the
