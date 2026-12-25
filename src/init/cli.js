@@ -18,6 +18,9 @@ import { detectStacks } from "./detectStack.js";
 import { STACK_IDS } from "./stacks.js";
 import { mergeBlock, renderBlock, renderClaudeBlock, renderCursorRule } from "./render.js";
 
+/** Error de uso (opción, idioma, stack o carpeta): se muestra sin stack trace. */
+export class UsageError extends Error {}
+
 export const MCP_SERVER_NAME = "ai-sdlc-prompts";
 export const MCP_ENTRY = { command: "npx", args: ["-y", "ai-sdlc-prompts-mcp"] };
 const MCP_FILES = [".mcp.json", path.join(".cursor", "mcp.json")];
@@ -89,12 +92,12 @@ export function parseArgs(argv) {
     else if (a === "--lang") opts.lang = argv[++i];
     else if (a === "--stack") {
       opts.stacks = String(argv[++i] || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-    } else if (a.startsWith("-")) throw new Error(`opción desconocida: ${a}`);
+    } else if (a.startsWith("-")) throw new UsageError(`opción desconocida: ${a}`);
     else opts.dir = a;
   }
-  if (!["es", "en"].includes(opts.lang)) throw new Error("--lang debe ser es o en");
+  if (!["es", "en"].includes(opts.lang)) throw new UsageError("--lang debe ser es o en");
   const bad = (opts.stacks || []).filter((s) => !STACK_IDS.includes(s));
-  if (bad.length) throw new Error(`stack desconocido: ${bad.join(", ")}. Usa: ${STACK_IDS.join(", ")}`);
+  if (bad.length) throw new UsageError(`stack desconocido: ${bad.join(", ")}. Usa: ${STACK_IDS.join(", ")}`);
   return opts;
 }
 
@@ -205,7 +208,7 @@ export async function runInit(argv, io = {}) {
     return 0;
   }
   const root = path.resolve(opts.dir);
-  if (!existsSync(root)) throw new Error(`no existe la carpeta ${root}`);
+  if (!existsSync(root)) throw new UsageError(`no existe la carpeta ${root}`);
   const m = MSG[opts.lang];
   const stacks = opts.stacks ?? detectStacks(root);
   out(m.stacks(stacks));
@@ -244,4 +247,20 @@ export async function runInit(argv, io = {}) {
   else if (pending) out(m.needYes(pending));
   else out(m.done);
   return 0;
+}
+
+/**
+ * Punto de entrada del binario: un error de uso imprime el mensaje y la
+ * ayuda por stderr y devuelve 1; cualquier otro error sigue subiendo con su
+ * stack trace, porque ese sí es un fallo nuestro.
+ */
+export async function main(argv, io = {}) {
+  const err = io.err || ((s) => process.stderr.write(s + "\n"));
+  try {
+    return await runInit(argv, io);
+  } catch (e) {
+    if (!(e instanceof UsageError)) throw e;
+    err(`ai-sdlc-prompts-mcp init: ${e.message}\n\n${HELP}`);
+    return 1;
+  }
 }

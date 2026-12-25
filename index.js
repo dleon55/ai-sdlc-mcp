@@ -16,8 +16,8 @@ async function main() {
   // `npx ai-sdlc-prompts-mcp init`: escribe las reglas en el repo y termina.
   // Se carga aparte para que el servidor no pague su costo al arrancar.
   if (process.argv[2] === "init") {
-    const { runInit } = await import("./src/init/cli.js");
-    process.exitCode = await runInit(process.argv.slice(3));
+    const { main: init } = await import("./src/init/cli.js");
+    process.exitCode = await init(process.argv.slice(3));
     return;
   }
   const server = createServer();

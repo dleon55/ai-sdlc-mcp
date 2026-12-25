@@ -15,6 +15,9 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
   terminal), respeta CRLF y agrega el servidor MCP a `.mcp.json` y
   `.cursor/mcp.json` solo con `--mcp`. No usa la red ni dependencias nuevas.
   Sin argumentos, el binario sigue iniciando el servidor MCP.
+- `init`: un error de uso (opción desconocida, `--lang` o `--stack` inválidos,
+  carpeta inexistente) imprime el mensaje y la ayuda por stderr y sale con 1,
+  sin stack trace. Los errores internos conservan su stack trace.
 
 ## [1.1.0] - 2026-12-23
 
