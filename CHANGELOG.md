@@ -5,6 +5,8 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-25
+
 ### Agregado
 - Comando `npx ai-sdlc-prompts-mcp init` (`src/init/`): escribe `AGENTS.md`,
   `CLAUDE.md` (que importa `@AGENTS.md`), `.github/copilot-instructions.md` y
