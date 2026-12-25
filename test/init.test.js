@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { detectStacks } from "../src/init/detectStack.js";
 import { END, START, mergeBlock } from "../src/init/render.js";
-import { capLines, lineDiff, mergeMcpConfig, parseArgs, runInit, MCP_SERVER_NAME } from "../src/init/cli.js";
+import { capLines, lineDiff, main, mergeMcpConfig, parseArgs, runInit, MCP_SERVER_NAME } from "../src/init/cli.js";
 
 const created = [];
 
@@ -197,6 +197,30 @@ test("lineDiff marca solo lo que cambia", () => {
 test("capLines recorta diferencias largas", () => {
   assert.equal(capLines("a\nb\nc", 2, (n) => `+${n}`), "a\nb\n+1");
   assert.equal(capLines("a", 2, () => "x"), "a");
+});
+
+for (const [args, expected] of [
+  [["--forzar"], /opción desconocida: --forzar/],
+  [["--lang", "fr"], /--lang debe ser es o en/],
+  [["--stack", "cobol"], /stack desconocido: cobol/],
+  [[path.join(tmpdir(), "no-existe-ai-sdlc-" + Date.now())], /no existe la carpeta/],
+]) {
+  test(`un error de uso (${args[0]}) imprime mensaje y ayuda, sin stack trace, y sale con 1`, async () => {
+    const errors = [];
+    const code = await main(args, { out: () => {}, err: (s) => errors.push(s), interactive: false });
+    assert.equal(code, 1);
+    const text = errors.join("\n");
+    assert.match(text, expected);
+    assert.match(text, /Uso: npx ai-sdlc-prompts-mcp init/);
+    assert.doesNotMatch(text, /\bat .+:\d+:\d+/);
+  });
+}
+
+test("main deja pasar los errores que no son de uso", async () => {
+  await assert.rejects(
+    main([repo({})], { out: () => { throw new Error("fallo interno"); }, err: () => {} }),
+    /fallo interno/,
+  );
 });
 
 test("--help imprime la ayuda", async () => {
