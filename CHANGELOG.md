@@ -5,6 +5,17 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Agregado
+- Comando `npx ai-sdlc-prompts-mcp init` (`src/init/`): escribe `AGENTS.md`,
+  `CLAUDE.md` (que importa `@AGENTS.md`), `.github/copilot-instructions.md` y
+  `.cursor/rules/ai-sdlc.mdc` con el marco de operación, el perfil del stack
+  detectado (.NET, Node + Express, React, Angular; los de equipos.html) y la
+  ruta de 5 prompts. Solo edita entre marcas `ai-sdlc`, pregunta y muestra la
+  diferencia antes de cambiar archivos existentes (`--yes` para aplicar sin
+  terminal), respeta CRLF y agrega el servidor MCP a `.mcp.json` y
+  `.cursor/mcp.json` solo con `--mcp`. No usa la red ni dependencias nuevas.
+  Sin argumentos, el binario sigue iniciando el servidor MCP.
+
 ## [1.1.0] - 2026-12-23
 
 ### Agregado
