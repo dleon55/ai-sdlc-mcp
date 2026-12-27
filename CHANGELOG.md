@@ -5,6 +5,8 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-27
+
 ### Agregado
 - Revisor de PR (`revisor-pr/`), una GitHub Action que comenta en cada PR si
   trae pruebas, issue enlazado, riesgos, un nivel de autonomía (A0 a A3) y los
