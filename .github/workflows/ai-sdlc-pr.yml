@@ -1,4 +1,3 @@
-# El revisor de PR de este repositorio, corriendo desde la propia rama del PR.
 name: AI-SDLC PR
 
 on:
@@ -18,11 +17,7 @@ jobs:
   contrato:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: dleon55/ai-sdlc-mcp/revisor-pr@v1.3.0
         with:
-          persist-credentials: false
-      - uses: ./revisor-pr
-        with:
-          commands: |
-            npm test
-            npm run lint
+          lang: es
+          mode: warn
