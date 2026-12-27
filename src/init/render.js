@@ -34,6 +34,11 @@ const T = {
       A2: "A2, aplica en rama aislada",
       A3: "A3",
     },
+    prs: "Pull requests",
+    prsRule:
+      "Al abrir un PR, usa la plantilla del repositorio y llena todas sus secciones: issue enlazado, riesgos, un solo " +
+      "nivel de autonomía (A0 a A3) y validación. Marca solo los comandos que sí corriste; si uno no aplica, escribe " +
+      "«no aplica: motivo». Un revisor automático comenta lo que falte.",
     claude: "Las reglas de este repositorio están en AGENTS.md:",
   },
   en: {
@@ -60,6 +65,11 @@ const T = {
       A2: "A2, applies on an isolated branch",
       A3: "A3",
     },
+    prs: "Pull requests",
+    prsRule:
+      "When you open a PR, use the repository template and fill in every section: linked issue, risks, a single " +
+      "autonomy level (A0 to A3) and validation. Check only the commands you did run; if one does not apply, write " +
+      "\"not applicable: reason\". An automatic check comments on whatever is missing.",
     claude: "This repository's rules are in AGENTS.md:",
   },
 };
@@ -95,7 +105,7 @@ function routeSection(lang, getPrompt) {
 }
 
 /** Bloque completo con marcas, para AGENTS.md, Copilot y Cursor. */
-export function renderBlock({ lang, stacks, framework, getPrompt }) {
+export function renderBlock({ lang, stacks, framework, getPrompt, prCheck = false }) {
   const t = T[lang];
   const preamble = (framework?.preamble?.[lang] || "").trim();
   return [
@@ -114,9 +124,20 @@ export function renderBlock({ lang, stacks, framework, getPrompt }) {
     `## ${t.route}`,
     "",
     routeSection(lang, getPrompt),
+    ...(prCheck ? [`## ${t.prs}`, "", t.prsRule, ""] : []),
     END,
     "",
   ].join("\n");
+}
+
+/** Comandos de validación que declara el bloque ai-sdlc de un AGENTS.md. */
+export function validationCommands(text) {
+  const start = text.indexOf(START);
+  const end = text.indexOf(END, start + 1);
+  if (start === -1 || end === -1) return [];
+  const prefixes = Object.values(T).map((t) => `- ${t.stackValidate}:`);
+  const lines = text.slice(start, end).split(/\r?\n/).filter((l) => prefixes.some((p) => l.startsWith(p)));
+  return [...new Set(lines.flatMap((l) => [...l.matchAll(/`([^`]+)`/g)].map((m) => m[1])))];
 }
 
 /** CLAUDE.md solo importa AGENTS.md, para no duplicar el texto. */

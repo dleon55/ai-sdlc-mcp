@@ -16,6 +16,7 @@ import { createInterface } from "node:readline/promises";
 import { getFramework, getPrompt } from "../dataStore.js";
 import { detectStacks } from "./detectStack.js";
 import { STACK_IDS } from "./stacks.js";
+import { mergeWorkflow, renderTemplate, templatePath, WORKFLOW } from "./prCheck.js";
 import { mergeBlock, renderBlock, renderClaudeBlock, renderCursorRule } from "./render.js";
 
 /** Error de uso (opción, idioma, stack o carpeta): se muestra sin stack trace. */
@@ -31,6 +32,7 @@ const MSG = {
     create: "crear",
     update: "actualizar bloque ai-sdlc",
     append: "agregar bloque ai-sdlc al final",
+    updateRef: "actualizar la versión del revisor de PR",
     unchanged: "sin cambios",
     ask: (f, a) => `¿${a} en ${f}? (s/N) `,
     skipped: (f) => `omitido: ${f}`,
@@ -49,6 +51,7 @@ const MSG = {
     create: "create",
     update: "update ai-sdlc block",
     append: "append ai-sdlc block",
+    updateRef: "update the PR check version",
     unchanged: "unchanged",
     ask: (f, a) => `${a} in ${f}? (y/N) `,
     skipped: (f) => `skipped: ${f}`,
@@ -76,17 +79,19 @@ Opciones:
   --yes, -y       Aplica también los cambios a archivos existentes
   --dry-run       Muestra qué haría, sin escribir
   --mcp           Agrega el servidor MCP a .mcp.json y .cursor/mcp.json
+  --pr-check      Agrega el revisor de PR (GitHub Action) y su plantilla de PR
   --no-mcp        No preguntes por el servidor MCP
   --help, -h      Esta ayuda
 `;
 
 export function parseArgs(argv) {
-  const opts = { dir: ".", lang: "es", yes: false, dryRun: false, mcp: null, stacks: null, help: false };
+  const opts = { dir: ".", lang: "es", yes: false, dryRun: false, mcp: null, prCheck: false, stacks: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--yes" || a === "-y") opts.yes = true;
     else if (a === "--dry-run") opts.dryRun = true;
     else if (a === "--mcp") opts.mcp = true;
+    else if (a === "--pr-check") opts.prCheck = true;
     else if (a === "--no-mcp") opts.mcp = false;
     else if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--lang") opts.lang = argv[++i];
@@ -110,15 +115,17 @@ function readOrNull(file) {
 }
 
 /** Qué cambiaría init en `root`, sin escribir nada. */
-export function planInit({ root, lang, stacks }) {
-  const block = renderBlock({ lang, stacks, framework: getFramework(), getPrompt });
+export function planInit({ root, lang, stacks, prCheck = false }) {
+  // Si el revisor ya está instalado, su regla se conserva sin repetir la opción.
+  const hasPrCheck = prCheck || existsSync(path.join(root, WORKFLOW));
+  const block = renderBlock({ lang, stacks, framework: getFramework(), getPrompt, prCheck: hasPrCheck });
   const targets = [
     ["AGENTS.md", block],
     ["CLAUDE.md", renderClaudeBlock({ lang })],
     [path.join(".github", "copilot-instructions.md"), block],
     [path.join(".cursor", "rules", "ai-sdlc.mdc"), null],
   ];
-  return targets.map(([rel, text]) => {
+  const plan = targets.map(([rel, text]) => {
     const file = path.join(root, rel);
     const before = readOrNull(file);
     let merged;
@@ -131,6 +138,16 @@ export function planInit({ root, lang, stacks }) {
     }
     return { rel, file, before, ...merged };
   });
+  if (prCheck) {
+    const add = (rel, merge) => {
+      const file = path.join(root, rel);
+      const before = readOrNull(file);
+      plan.push({ rel, file, before, ...merge(before) });
+    };
+    add(WORKFLOW, (before) => mergeWorkflow(before, lang));
+    add(templatePath(root), (before) => mergeBlock(before, renderTemplate({ lang, stacks })));
+  }
+  return plan;
 }
 
 /** Diferencia línea a línea (LCS), suficiente para archivos de reglas. */
@@ -214,7 +231,7 @@ export async function runInit(argv, io = {}) {
   out(m.stacks(stacks));
 
   let pending = 0;
-  for (const c of planInit({ root, lang: opts.lang, stacks })) {
+  for (const c of planInit({ root, lang: opts.lang, stacks, prCheck: opts.prCheck })) {
     out(`${c.rel}: ${m[c.action]}`);
     if (c.action === "unchanged") continue;
     if (c.action !== "create") out(capLines(lineDiff(c.before, c.content), MAX_DIFF_LINES, m.more));
