@@ -5,6 +5,15 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Agregado
+- Revisor de PR (`revisor-pr/`), una GitHub Action que comenta en cada PR si
+  trae pruebas, issue enlazado, riesgos, un nivel de autonomía (A0 a A3) y los
+  comandos de validación del stack. Reglas fijas, sin modelo de IA ni
+  dependencias; no descarga ni ejecuta el código del PR y solo llama a la API
+  de GitHub. `mode: warn` comenta; `mode: enforce` además falla el job.
+- `init --pr-check` instala ese revisor: el flujo `ai-sdlc-pr.yml`, la
+  plantilla de PR y la regla para que los agentes la llenen.
+
 ## [1.2.0] - 2026-12-25
 
 ### Agregado

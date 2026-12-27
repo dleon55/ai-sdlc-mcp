@@ -1,0 +1,28 @@
+# El revisor de PR de este repositorio, corriendo desde la propia rama del PR.
+name: AI-SDLC PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: ai-sdlc-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  contrato:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./revisor-pr
+        with:
+          commands: |
+            npm test
+            npm run lint

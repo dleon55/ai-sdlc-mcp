@@ -108,8 +108,41 @@ paso.
 - **Sin red:** `init` no envía nada; el conteo anónimo es solo del servidor.
 
 Opciones: `--stack dotnet,node,react,angular`, `--lang es|en`, `--yes`,
-`--dry-run`, `--mcp`, `--no-mcp`, `--help`. Correrlo otra vez con otro stack
+`--dry-run`, `--mcp`, `--no-mcp`, `--pr-check`, `--help`. Correrlo otra vez con otro stack
 actualiza el bloque; sin cambios, no toca nada.
+
+## Revisar cada PR: `init --pr-check`
+
+> Disponible desde la versión 1.3.0.
+
+```bash
+npx ai-sdlc-prompts-mcp init --pr-check
+```
+
+Agrega una GitHub Action (`.github/workflows/ai-sdlc-pr.yml`) y una plantilla
+de PR. En cada PR deja un solo comentario, que se actualiza, con cinco puntos:
+
+| Punto | Cumple cuando |
+|---|---|
+| Pruebas | Si cambia código, también agrega o amplía un archivo de pruebas |
+| Issue enlazado | La descripción enlaza un issue que existe |
+| Riesgos | «## Riesgos» tiene contenido; «Ninguno» necesita el motivo |
+| Autonomía | «## Autonomía» declara un solo nivel, de A0 a A3 |
+| Validación | Cada comando de validación de `AGENTS.md` está marcado o dice «no aplica: motivo» |
+
+- **Qué no hace:** no corre los comandos, no juzga la calidad de las pruebas y
+  no decide si el alcance coincide con el issue. Riesgos, autonomía y
+  validación son lo que declara el autor.
+- **Privacidad:** no usa modelos de IA, no descarga el código y solo llama a la
+  API de GitHub.
+- **Para bloquear:** empieza con `mode: warn`, que solo comenta. Con
+  `mode: enforce` el job falla si falta algo; para impedir la fusión, márcalo
+  como obligatorio en la protección de la rama.
+- **Los comandos** se leen de `AGENTS.md` en la rama base, así que un PR no
+  puede quitárselos. Para usar otros, pásalos en `commands`, uno por línea.
+- **PR desde un fork:** GitHub da un token de solo lectura; el resultado queda
+  en el resumen del job en lugar de un comentario.
+- Omite los PR de Dependabot y Renovate.
 
 ## Contrato de operación
 

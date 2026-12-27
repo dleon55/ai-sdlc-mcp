@@ -1,0 +1,25 @@
+name: AI-SDLC revisor de PR
+description: Comenta en cada PR si trae pruebas, issue enlazado, riesgos, nivel de autonomía y comandos de validación. Reglas fijas, sin modelo de IA.
+author: LionSystems
+branding:
+  icon: check-square
+  color: purple
+inputs:
+  token:
+    description: Token con contents:read, issues:read y pull-requests:write.
+    default: ${{ github.token }}
+  lang:
+    description: Idioma del comentario, es o en.
+    default: es
+  mode:
+    description: warn solo comenta; enforce además falla el job si falta algo.
+    default: warn
+  commands:
+    description: Comandos de validación, uno por línea. Por omisión se leen del bloque ai-sdlc de AGENTS.md en la rama base.
+    default: ""
+outputs:
+  result:
+    description: pass, fail o skipped.
+runs:
+  using: node24
+  main: index.js
