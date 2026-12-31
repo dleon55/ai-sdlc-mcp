@@ -5,6 +5,14 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.3.1] - 2026-12-30
+
+### Agregado
+- README (ES/EN) y mensaje final de `init`: enlace al servicio de instalación
+  de 2 semanas. `init` lo muestra en una sola línea, solo en una terminal
+  interactiva y cuando escribió algo; no aparece en `--dry-run`, en CI ni
+  cuando lo corre un agente, y no se escribe en los archivos del repositorio.
+
 ## [1.3.0] - 2026-12-27
 
 ### Agregado

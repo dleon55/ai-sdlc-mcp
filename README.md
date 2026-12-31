@@ -144,6 +144,15 @@ de PR. En cada PR deja un solo comentario, que se actualiza, con cinco puntos:
   en el resumen del job en lugar de un comentario.
 - Omite los PR de Dependabot y Renovate.
 
+## ¿Lo instalamos en su equipo?
+
+Todo lo anterior es gratis y lo pueden instalar ustedes. Si prefieren que lo
+hagamos nosotros, Lion Systems lo deja funcionando en 2 semanas: reglas
+ajustadas a su stack en uno de sus repositorios, revisión de sus primeros 10
+pull requests hechos con IA y un reporte. **$18,000 MXN + IVA** para equipos de
+hasta 10 desarrolladores, todo por escrito y sin juntas.
+[Ver qué incluye y pedirlo](https://prompts.lionsystems.com.mx/equipos.html?utm_source=npm&utm_medium=readme&utm_campaign=servicio).
+
 ## Contrato de operación
 
 Cada uno de los 112 prompts declara en su contrato editorial hasta dónde puede
@@ -295,6 +304,9 @@ Web version with projects and guided route: [prompts.lionsystems.com.mx](https:/
   with the framework, the detected stack profile and the 5-prompt route. It only
   edits between `ai-sdlc` markers, asks before changing existing files (`--yes`
   to apply non-interactively) and adds the MCP config only with `--mcp`.
+- Prefer that we set it up? Lion Systems does it in 2 weeks for **$18,000 MXN + VAT**,
+  for teams of up to 10 developers: rules for your stack in one repository, review of
+  your first 10 AI-made pull requests and a report. [See what is included](https://prompts.lionsystems.com.mx/equipos.html?utm_source=npm&utm_medium=readme&utm_campaign=servicio).
 - Client config: `{"mcpServers":{"ai-sdlc-prompts":{"command":"npx","args":["-y","ai-sdlc-prompts-mcp"]}}}`
 - Tools: `list_prompts`, `get_prompt`, `resolve_prompt` (fills placeholders and
   appends the operating contract), `get_framework`, `recommend_next` — see the

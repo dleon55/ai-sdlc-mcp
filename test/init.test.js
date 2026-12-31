@@ -232,3 +232,16 @@ test("--help imprime la ayuda", async () => {
 test.after(() => {
   for (const dir of created) rmSync(dir, { recursive: true, force: true });
 });
+
+test("la oferta del servicio sale una vez, solo a una persona y solo si se escribió algo", async () => {
+  const files = { "package.json": pkg({ express: "^4" }) };
+  const offers = (r) => r.output.split("\n").filter((l) => l.includes("/equipos.html")).length;
+  const root = repo(files);
+  assert.equal(offers(await init(root, ["--dry-run"], { interactive: true })), 0);
+  assert.equal(offers(await init(root, [], { interactive: true })), 1);
+  assert.equal(offers(await init(root, [], { interactive: true })), 0, "sin cambios");
+  assert.equal(offers(await init(repo(files))), 0, "sin terminal: agente o CI");
+  const en = await init(repo(files), ["--lang", "en"], { interactive: true });
+  assert.match(en.output, /2-week service: https:/);
+  assert.doesNotMatch(read(root, "AGENTS.md"), /equipos\.html/);
+});
