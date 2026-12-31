@@ -26,6 +26,8 @@ export const MCP_SERVER_NAME = "ai-sdlc-prompts";
 export const MCP_ENTRY = { command: "npx", args: ["-y", "ai-sdlc-prompts-mcp"] };
 const MCP_FILES = [".mcp.json", path.join(".cursor", "mcp.json")];
 
+const SERVICE_URL = "https://prompts.lionsystems.com.mx/equipos.html?utm_source=npm&utm_medium=init&utm_campaign=servicio";
+
 const MSG = {
   es: {
     stacks: (s) => `Stack: ${s.length ? s.join(", ") : "no detectado (se deja un bloque para llenarlo)"}`,
@@ -44,6 +46,7 @@ const MSG = {
     dry: "Simulación (--dry-run): no se escribió nada.",
     more: (n) => `… y ${n} línea(s) más (usa --dry-run y revisa el archivo para verlas todas)`,
     done: "Listo. Pídele a tu agente: «sigue la ruta de 5 prompts de AGENTS.md para el issue …».",
+    service: `¿Prefieren que lo dejemos funcionando en su equipo? Servicio de 2 semanas: ${SERVICE_URL}`,
     yes: /^(s|si|sí|y|yes)$/i,
   },
   en: {
@@ -63,6 +66,7 @@ const MSG = {
     dry: "Dry run (--dry-run): nothing was written.",
     more: (n) => `… and ${n} more line(s)`,
     done: "Done. Ask your agent: \"follow the 5-prompt route in AGENTS.md for issue …\".",
+    service: `Want us to set it up for your team? 2-week service: ${SERVICE_URL}`,
     yes: /^(y|yes|s|si|sí)$/i,
   },
 };
@@ -231,6 +235,7 @@ export async function runInit(argv, io = {}) {
   out(m.stacks(stacks));
 
   let pending = 0;
+  let changed = false;
   for (const c of planInit({ root, lang: opts.lang, stacks, prCheck: opts.prCheck })) {
     out(`${c.rel}: ${m[c.action]}`);
     if (c.action === "unchanged") continue;
@@ -238,8 +243,10 @@ export async function runInit(argv, io = {}) {
     if (opts.dryRun) continue;
     let apply = c.action === "create" || opts.yes;
     if (!apply && interactive) apply = m.yes.test((await ask(m.ask(c.rel, m[c.action]))).trim());
-    if (apply) write(c.file, c.content);
-    else {
+    if (apply) {
+      write(c.file, c.content);
+      changed = true;
+    } else {
       pending++;
       out(m.skipped(c.rel));
     }
@@ -262,7 +269,11 @@ export async function runInit(argv, io = {}) {
 
   if (opts.dryRun) out(m.dry);
   else if (pending) out(m.needYes(pending));
-  else out(m.done);
+  else {
+    out(m.done);
+    // Solo a una persona: si lo corre un agente o CI, la salida queda sin oferta.
+    if (changed && interactive) out(m.service);
+  }
   return 0;
 }
 
