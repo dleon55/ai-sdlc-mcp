@@ -5,6 +5,18 @@ el proyecto sigue [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.3.2] - 2027-01-01
+
+### Seguridad
+- `hono` 4.13.28 (dependencia del SDK de MCP): corrige varios avisos, entre
+  ellos middleware que no corría en algunas rutas con expresiones regulares o
+  con `app.mount()`, y flujos que seguían abiertos tras una petición `HEAD`.
+
+### Cambiado
+- `@modelcontextprotocol/sdk` 1.32.3. Herramientas de desarrollo al día:
+  `eslint` 10.17.0, `globals` 17.15.1 y `minimatch` 11.0.31. No cambia el
+  comportamiento del servidor ni de `init`.
+
 ## [1.3.1] - 2026-12-30
 
 ### Agregado
